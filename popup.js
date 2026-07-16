@@ -3,7 +3,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const outputDiv = document.getElementById("output");
   const API_KEY = 'AIzaSyAaONMKANiZU1f-PMZt97KTBI3SQl2Frqw';  // Replace with your actual YouTube Data API key
-  const API_URL = 'http://my-elb-2062136355.us-east-1.elb.amazonaws.com:80';
+  const API_URL = "http://127.0.0.1:5000";
 
   // Get the current tab's URL
   chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
@@ -124,27 +124,49 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function fetchComments(videoId) {
     let comments = [];
     let pageToken = "";
+    const MAX_COMMENTS = 5000;
+
     try {
-      while (comments.length < 500) {
-        const response = await fetch(`https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${videoId}&maxResults=100&pageToken=${pageToken}&key=${API_KEY}`);
-        const data = await response.json();
-        if (data.items) {
-          data.items.forEach(item => {
-            const commentText = item.snippet.topLevelComment.snippet.textOriginal;
-            const timestamp = item.snippet.topLevelComment.snippet.publishedAt;
-            const authorId = item.snippet.topLevelComment.snippet.authorChannelId?.value || 'Unknown';
-            comments.push({ text: commentText, timestamp: timestamp, authorId: authorId });
-          });
+        while (comments.length < MAX_COMMENTS) {
+
+            const response = await fetch(
+                `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${videoId}&maxResults=100&pageToken=${pageToken}&key=${API_KEY}`
+            );
+
+            const data = await response.json();
+
+            if (data.items) {
+                data.items.forEach(item => {
+                    // Extra comments add mat hone do
+                    if (comments.length >= MAX_COMMENTS) return;
+
+                    const commentText = item.snippet.topLevelComment.snippet.textOriginal;
+                    const timestamp = item.snippet.topLevelComment.snippet.publishedAt;
+                    const authorId = item.snippet.topLevelComment.snippet.authorChannelId?.value || "Unknown";
+
+                    comments.push({
+                        text: commentText,
+                        timestamp: timestamp,
+                        authorId: authorId
+                    });
+                });
+            }
+
+            pageToken = data.nextPageToken;
+
+            // Aur pages nahi bache
+            if (!pageToken) {
+                break;
+            }
         }
-        pageToken = data.nextPageToken;
-        if (!pageToken) break;
-      }
+
     } catch (error) {
-      console.error("Error fetching comments:", error);
-      outputDiv.innerHTML += "<p>Error fetching comments.</p>";
+        console.error("Error fetching comments:", error);
+        outputDiv.innerHTML += "<p>Error fetching comments.</p>";
     }
+
     return comments;
-  }
+}
 
   async function getSentimentPredictions(comments) {
     try {
