@@ -2,7 +2,7 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
   const outputDiv = document.getElementById("output");
-  const API_KEY = 'AIzaSyAaONMKANiZU1f-PMZt97KTBI3SQl2Frqw';  // Replace with your actual YouTube Data API key
+  const API_KEY = 'Your API Key';  // Replace with your actual YouTube Data API key
   const API_URL = "http://127.0.0.1:5000";
 
   // Get the current tab's URL
